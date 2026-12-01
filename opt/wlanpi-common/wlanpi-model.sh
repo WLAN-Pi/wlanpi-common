@@ -170,6 +170,18 @@ elif grep -q "Raspberry Pi Compute Module 4" "$CPUINFO"; then
         fi
         debugger "End script now. Platform is Go."
 
+    # Is it a Pro before wlanpi-config-at-startup has enabled its overlays?
+    # Force the read: the battery_gauge overlay binds its driver even with no gauge fitted.
+    elif timeout 3 i2cget -f -y 1 0x55 >/dev/null 2>&1; then
+        debugger "Found WLAN Pi Pro fuel gauge on i2c"
+        if [ "$BRIEF_OUTPUT" -ne 0 ]; then
+            echo "Pro"
+        else
+            echo "Model:                WLAN Pi Pro"
+            echo "Main board:           WLAN Pi Pro"
+        fi
+        debugger "End script now. Platform is WLAN Pi Pro."
+
     # Is it M4+?
     elif timeout 3 i2cdetect -y 1 2>/dev/null | grep -q "50: 50"; then
             debugger "Detected M4+ Mcuzone EEPROM"
