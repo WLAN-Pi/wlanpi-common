@@ -48,10 +48,28 @@ assert_ok "model cache precedes reboot" test "$cache_line" -lt "$first_reboot_li
 assert_ok "config-at-startup reboots only from the final block" test "$(grep -c 'reboot$' "$CONFIG_SCRIPT")" -eq 2
 assert_ok "reboot waits for multi-user.target" grep -q '^[[:space:]]*systemd-run --no-block --property=After=multi-user.target systemctl reboot$' "$CONFIG_SCRIPT"
 assert_ok "reboot has a fallback if startup hangs" grep -q '^[[:space:]]*systemd-run --no-block --on-active=10min systemctl reboot$' "$CONFIG_SCRIPT"
-pending_line=$(grep -n '^[[:space:]]*touch /run/wlanpi-reboot-pending$' "$CONFIG_SCRIPT" | cut -d: -f1)
-last_reboot_line=$(grep -n 'systemctl reboot$' "$CONFIG_SCRIPT" | cut -d: -f1 | sort -n | tail -1)
-assert_ok "FPMS is told about the reboot only once it is scheduled" test "${pending_line:-0}" -gt "$last_reboot_line"
-assert_ok "FPMS is told about the reboot only when one is required" test "$(sed -n "$((${pending_line:-0} + 1))p" "$CONFIG_SCRIPT")" = "fi"
+reboot_block=$(sed -n '/^if \[ "\$REQUIRES_REBOOT" -gt 0 \]; then$/,/^fi$/p' "$CONFIG_SCRIPT")
+
+# Runs the script's reboot block under set -e. $1: REQUIRES_REBOOT; $2: which
+# systemd-run call fails (0 for none). Prints "marker" if the marker is created.
+run_reboot_block(){
+    (
+        set -e
+        export REQUIRES_REBOOT=$1
+        fail_call=$2
+        calls=0
+        systemd-run(){ calls=$((calls + 1)); [ "$calls" -ne "$fail_call" ]; }
+        touch(){ [ "$1" = /run/wlanpi-reboot-pending ] && echo marker; }
+        log_reason(){ :; }
+        eval "$reboot_block"
+    ) 2>/dev/null | grep -x marker
+}
+
+assert_ok "reboot block found" test -n "$reboot_block"
+assert_ok "FPMS is told about a scheduled reboot" test "$(run_reboot_block 1 0)" = marker
+assert_ok "FPMS is not told when no reboot is required" test -z "$(run_reboot_block 0 0)"
+assert_ok "FPMS is not told when no reboot could be scheduled" test -z "$(run_reboot_block 1 1)"
+assert_ok "FPMS is told when only the fallback reboot fails" test "$(run_reboot_block 1 2)" = marker
 assert_ok "config-at-startup does not restart FPMS" test "$(grep -c 'restart wlanpi-fpms.service' "$CONFIG_SCRIPT")" -eq 0
 assert_ok "config-at-startup runs before FPMS" grep -q '^Before=wlanpi-fpms.service$' "$CONFIG_UNIT"
 assert_ok "rename-at-startup runs before FPMS" grep -q '^Before=wlanpi-fpms.service$' "$RENAME_UNIT"
