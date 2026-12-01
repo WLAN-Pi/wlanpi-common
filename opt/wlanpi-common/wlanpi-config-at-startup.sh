@@ -500,4 +500,6 @@ if [ "$REQUIRES_REBOOT" -gt 0 ]; then
     # Boot oneshots have no start timeout, so one that hangs would hold
     # multi-user.target, and the reboot, forever. Reboot anyway after 10 min.
     systemd-run --no-block --on-active=10min systemctl reboot
+    # fpms, which starts after this service, shows a reboot screen instead of its menu.
+    touch /run/wlanpi-reboot-pending
 fi
