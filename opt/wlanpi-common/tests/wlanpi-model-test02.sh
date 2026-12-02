@@ -1,5 +1,5 @@
 #!/bin/bash
-# wlanpi-model-test02.sh (no arguments): tests wlanpi-model.sh Raspberry Pi 3/4/5 detection
+# wlanpi-model-test02.sh (no arguments): tests wlanpi-model.sh Raspberry Pi 3/4/5 and CM4 board detection
 
 MODULE=wlanpi-model.sh
 SCRIPT_NAME="$(dirname "$0")/../$MODULE"
@@ -51,6 +51,21 @@ assert_eq "" "$(model_line Model)" "Pi 500 reports no Model line"
 
 fake_cpuinfo a02082 "Raspberry Pi 3 Model B Rev 1.2"
 assert_eq "R4" "$(brief)" "Pi 3 brief reports only R4"
+
+mkdir -p "$TMPROOT/bin"
+printf '#!/bin/sh\necho "$I2C_ROW"\n' > "$TMPROOT/bin/i2cdetect"
+printf '#!/bin/sh\n[ -n "$GAUGE" ]\n' > "$TMPROOT/bin/i2cget"
+printf '#!/bin/sh\n' > "$TMPROOT/bin/lsusb"
+printf '#!/bin/sh\n' > "$TMPROOT/bin/lspci"
+chmod +x "$TMPROOT/bin/"*
+cm4_brief(){
+    I2C_ROW=$1 GAUGE=${2:-} PATH="$TMPROOT/bin:$PATH" CPUINFO="$TMPROOT/cpuinfo" "$SCRIPT_NAME" -b
+}
+fake_cpuinfo b03140 "Raspberry Pi Compute Module 4 Rev 1.0"
+assert_eq "Pro" "$(cm4_brief "50:                55                               " yes)" "CM4 whose fuel gauge answers reports Pro"
+assert_eq "M4" "$(cm4_brief "50:                UU                               ")" "CM4 with the gauge driver bound but no gauge reports M4"
+assert_eq "M4+" "$(cm4_brief "50: 50 -- -- -- -- UU -- -- 58 -- -- -- -- -- -- -- ")" "CM4 with the Mcuzone EEPROM and a bound gauge driver reports M4+"
+assert_eq "M4" "$(cm4_brief "50:                --                               ")" "CM4 with nothing on i2c reports M4"
 
 echo
 echo "Tests passed: $tests_passed, failed: $tests_failed"

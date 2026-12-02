@@ -172,6 +172,19 @@ enable_r4_usb_otg() {
     REQUIRES_REBOOT=1
 }
 
+# The image ships the Pro's overlays commented out under [cm4] so the M4 boots without them.
+enable_pro_overlay() {
+    local prefix=$1 line=$2
+    grep -q -E "^\s*$prefix" "$CONFIG_FILE" && return 0
+    log_reason "enabling the Pro overlay $line" || true
+    if grep -q -E "^\s*#\s*$prefix" "$CONFIG_FILE"; then
+        sed -i -E "s/^\s*#\s*($prefix)/\1/" "$CONFIG_FILE"
+    else
+        sed -i "s/\[cm4\]/&\n$line/" "$CONFIG_FILE"
+    fi
+    REQUIRES_REBOOT=1
+}
+
 # Set baud rate for WLAN Pi Go discover port
 stty -F /dev/ttyAMA0 115200 2>/dev/null || true
 
@@ -488,6 +501,10 @@ if [[ "$BOARD" == "WLAN Pi Pro" ]]; then
     else
         debugger "USB mode is already set to OTG mode, no action needed"
     fi
+
+    enable_pro_overlay "dtoverlay=gpio-fan,gpiopin=26" "dtoverlay=gpio-fan,gpiopin=26,temp=70000"
+    enable_pro_overlay "dtoverlay=i2c-rtc,pcf85063a" "dtoverlay=i2c-rtc,pcf85063a,addr=0x51"
+    enable_pro_overlay "dtoverlay=battery_gauge" "dtoverlay=battery_gauge"
 fi
 
 # Reboot if required
