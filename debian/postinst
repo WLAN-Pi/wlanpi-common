@@ -55,6 +55,13 @@ else
     echo "PrintLastLog no" >> /etc/ssh/sshd_config
 fi
 
+# Arm the first-boot check only in image builds, so it runs on the image's
+# first completed boot and never after a package upgrade on a device.
+if ischroot; then
+    mkdir -p /var/lib/wlanpi-common
+    touch /var/lib/wlanpi-common/first-boot-check.pending
+fi
+
 if ! ischroot; then
     SSH_DIR=/etc/ssh /opt/wlanpi-common/wlanpi-rotate-shared-host-keys.sh
     case $? in

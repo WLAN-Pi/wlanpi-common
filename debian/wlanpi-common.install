@@ -4,6 +4,7 @@ etc/profile.d/wlanpi-stats.sh etc/profile.d/
 etc/systemd/system/isc-dhcp-server.service.d/* etc/systemd/system/isc-dhcp-server.service.d/
 etc/systemd/system/avahi-daemon.service.d/* etc/systemd/system/avahi-daemon.service.d/
 etc/apt/apt.conf.d/80wlanpi etc/apt/apt.conf.d/
+etc/wlanpi-first-boot-check/allowed-failed-units etc/wlanpi-first-boot-check/
 usr/lib/systemd/system/irtt.service.d/wlanpi-common.conf usr/lib/systemd/system/irtt.service.d/
 usr/lib/systemd/network/usb0.network usr/lib/systemd/network/
 usr/lib/udev/rules.d/90-wlanpi-usb-otg.rules usr/lib/udev/rules.d/
@@ -12,3 +13,4 @@ debian/wlanpi-check-for-updates.service usr/lib/systemd/system/
 debian/wlanpi-networkinfo.service usr/lib/systemd/system/
 debian/wlanpi-config-at-startup.service usr/lib/systemd/system/
 debian/wlanpi-rename-at-startup.service usr/lib/systemd/system/
+debian/wlanpi-first-boot-check.service usr/lib/systemd/system/

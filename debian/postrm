@@ -6,6 +6,11 @@ case "$1" in
         # Stop advertising; the service file is generated, not shipped
         rm -f /etc/avahi/services/wlanpi_announce.service
 
+        # First-boot check result and marker
+        if [ "$1" = purge ]; then
+            rm -rf /var/lib/wlanpi-common
+        fi
+
         # Clean up udev rule
         rm -f /etc/udev/rules.d/50-iwlwifi-disable-v92.rules
         
