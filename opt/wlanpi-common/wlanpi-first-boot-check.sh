@@ -20,6 +20,7 @@
 PENDING=/var/lib/wlanpi-common/first-boot-check.pending
 RESULT=/var/lib/wlanpi-common/first-boot-check.json
 LAB_CONF=/boot/firmware/wlanpi-lab-report.conf
+RELEASE_FILE=/etc/wlanpi-release
 ALLOW_LIST=/etc/wlanpi-first-boot-check/allowed-failed-units
 REBOOT_PENDING=/run/wlanpi-reboot-pending
 FPMS_FAILED_SPLASH=/var/lib/wlanpi-fpms/failed-splash
@@ -51,16 +52,13 @@ lab_value() {
     sed -n "s/^$1=//p" "$LAB_CONF" | tail -n1 | tr -d '\r'
 }
 
+# The lab LABEL names the netboot install, not a version, so it is not
+# compared here; the netboot server checks the version against its request.
 check_release() {
-    local version label
-    version=$(sed -n 's/^VERSION=//p' /etc/wlanpi-release 2>/dev/null | tr -d '"')
+    local version
+    version=$(sed -n 's/^VERSION=//p' "$RELEASE_FILE" 2>/dev/null | tr -d '"')
     if [ -z "$version" ]; then
-        add_check release fail "no VERSION in /etc/wlanpi-release"
-        return
-    fi
-    label=$([ -f "$LAB_CONF" ] && lab_value LABEL)
-    if [ -n "$label" ] && [ "$label" != "$version" ]; then
-        add_check release fail "VERSION $version, lab label $label"
+        add_check release fail "no VERSION in $RELEASE_FILE"
     else
         add_check release pass "$version"
     fi
@@ -299,8 +297,8 @@ build_result() {
         --arg kernel "$(uname -r)" \
         --arg hostname "$(hostname)" \
         --arg model "$(head -n1 /etc/wlanpi-model 2>/dev/null)" \
-        --arg version "$(sed -n 's/^VERSION=//p' /etc/wlanpi-release 2>/dev/null | tr -d '"')" \
-        --arg codename "$(sed -n 's/^CODENAME=//p' /etc/wlanpi-release 2>/dev/null | tr -d '"')" \
+        --arg version "$(sed -n 's/^VERSION=//p' "$RELEASE_FILE" 2>/dev/null | tr -d '"')" \
+        --arg codename "$(sed -n 's/^CODENAME=//p' "$RELEASE_FILE" 2>/dev/null | tr -d '"')" \
         --argjson packages "$packages" \
         --argjson ssh "$(printf '%s\n' "${SSH_FINGERPRINTS[@]}" | jq -s 'add // {}')" \
         --arg tls "$TLS_FINGERPRINT" \

@@ -56,6 +56,21 @@ check "lab value, last wins" "$(lab_value REQUEST_ID)" "b"
 lab_value LABEL >/dev/null
 check "lab file not sourced" "$([ -e "$T/ran" ] && echo ran)" ""
 
+# Release: passes with any VERSION; the lab LABEL is an install name.
+RELEASE_FILE=$T/wlanpi-release
+printf 'VERSION=26.12-dev.2\nCODENAME=theanine\n' > "$RELEASE_FILE"
+printf 'LABEL=trixie64-a6c3629-installer-5\n' > "$LAB_CONF"
+CHECKS=(); FAILED=()
+check_release >/dev/null
+check "release ignores the lab label" "$(jq -r '.result + " " + .detail' <<<"${CHECKS[0]}")" "pass 26.12-dev.2"
+SSH_FINGERPRINTS=() TLS_FINGERPRINT=
+check "result records VERSION" "$(build_result pass "" | jq -r .release.version)" "26.12-dev.2"
+: > "$RELEASE_FILE"
+CHECKS=(); FAILED=()
+check_release >/dev/null
+check "release fails without VERSION" "$(jq -r .result <<<"${CHECKS[0]}")" fail
+printf 'REPORT_URL=http://127.0.0.1:9/r\r\nLABEL=$(touch %s/ran)\r\nREQUEST_ID=a\r\nREQUEST_ID=b\r\n' "$T" > "$LAB_CONF"
+
 # Lab post: stubbed curl prints $HTTP_STATUS and saves the body.
 curl() { cat > "$T/posted"; printf '%s' "$HTTP_STATUS"; }
 echo '{"schema":1,"result":"pass"}' > "$RESULT"
@@ -63,6 +78,7 @@ HTTP_STATUS=500 lab_report >/dev/null
 check "post failed: lab file kept" "$([ -f "$LAB_CONF" ] && echo kept)" kept
 check "post failed: status recorded" "$(jq .lab_report.http_status "$RESULT")" 500
 check "post body carries request_id" "$(jq -r .lab.request_id "$T/posted")" b
+check "post body carries LABEL as-is" "$(jq -r .lab.label "$T/posted")" '$(touch '"$T"'/ran)'
 HTTP_STATUS=201 lab_report >/dev/null
 check "post ok: lab file deleted" "$([ -f "$LAB_CONF" ] && echo kept)" ""
 check "post ok: status recorded" "$(jq .lab_report.http_status "$RESULT")" 201
