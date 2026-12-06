@@ -1,0 +1,3 @@
+# systemd units allowed to be failed when wlanpi-first-boot-check runs.
+# One unit name per line, for example: example.service
+# Any failed unit not listed here fails the first-boot check.

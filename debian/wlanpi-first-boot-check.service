@@ -1,0 +1,13 @@
+[Unit]
+Description=Checks that WLAN Pi OS first boot finished correctly
+ConditionPathExists=/var/lib/wlanpi-common/first-boot-check.pending
+
+[Service]
+# Not oneshot: the script waits for startup to finish, which would never
+# happen while this unit's own start job is still running.
+Type=exec
+ExecStart=/opt/wlanpi-common/wlanpi-first-boot-check.sh
+SyslogIdentifier=wlanpi-first-boot-check
+
+[Install]
+WantedBy=multi-user.target
