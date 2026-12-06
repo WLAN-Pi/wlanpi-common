@@ -10,8 +10,9 @@
 # (written by the lab netboot installer). Then the result is POSTed to its
 # REPORT_URL, and the file is deleted after a 2xx answer.
 #
-# A failed check stops the front panel menu and shows the wlanpi-fpms failure
-# screen. Failed systemd units fail the check unless listed in
+# A failed check stops the front panel menu and shows a wlanpi-fpms screen
+# that names the first-boot check and its first failed check. Failed systemd
+# units fail the check unless listed in
 # /etc/wlanpi-first-boot-check/allowed-failed-units.
 #
 # Run by hand with sudo to check again; it overwrites the result file.
@@ -24,6 +25,7 @@ RELEASE_FILE=/etc/wlanpi-release
 ALLOW_LIST=/etc/wlanpi-first-boot-check/allowed-failed-units
 REBOOT_PENDING=/run/wlanpi-reboot-pending
 FPMS_FAILED_SPLASH=/var/lib/wlanpi-fpms/failed-splash
+FPMS_FAILURE_SCREEN=/usr/sbin/fpms-failure-screen
 ROTATE_SCRIPT=/opt/wlanpi-common/wlanpi-rotate-shared-host-keys.sh
 WAIT_SECONDS=900
 
@@ -349,13 +351,25 @@ lab_report() {
     esac
 }
 
-# Stop the front panel menu and show the wlanpi-fpms failure screen.
+# The first failed check, and how many more failed.
+failure_reason() {
+    local reason=${FAILED[0]}
+    [ ${#FAILED[@]} -gt 1 ] && reason+=" +$((${#FAILED[@]} - 1)) more"
+    printf '%s' "$reason"
+}
+
+# Stop the front panel menu and show that the first-boot check failed. A
+# wlanpi-fpms without fpms-failure-screen gets its menu failure screen.
 show_failure_screen() {
     if [ ! -f "$FPMS_FAILED_SPLASH" ] || ! systemctl cat wlanpi-fpms-failed.service >/dev/null 2>&1; then
         echo "failure screen: wlanpi-fpms failure screen not available"
         return 0
     fi
     systemctl stop wlanpi-fpms.service
+    if [ -x "$FPMS_FAILURE_SCREEN" ] &&
+        "$FPMS_FAILURE_SCREEN" "First-boot check failed" "$(failure_reason)"; then
+        return 0
+    fi
     systemctl start wlanpi-fpms-failed.service || echo "failure screen: wlanpi-fpms-failed.service failed"
 }
 

@@ -1,8 +1,9 @@
 #!/bin/bash
 # wlanpi-first-boot-check.sh: the allow list removes only listed failed units,
 # the lab report file is parsed (not sourced) and deleted only after a 2xx
-# post, the result is valid JSON, and the unit and postinst keep the check to
-# one run per image install.
+# post, the result is valid JSON, a failure shows the first-boot check
+# failure screen, and the unit and postinst keep the check to one run per
+# image install.
 # The sourced script reads the variables this test sets.
 # shellcheck disable=SC2034
 set -u
@@ -94,6 +95,31 @@ check "result JSON fields" "$(jq -c '[.schema, .result, .failed, (.checks | leng
     '[1,"fail",["b"],2,"SHA256:x",false]'
 CHECKS=() FAILED=() SSH_FINGERPRINTS=() TLS_FINGERPRINT=
 check "skipped result JSON" "$(build_result skipped nfs-root | jq -c '[.result, .reason, .failed, .checks]')" '["skipped","nfs-root",[],[]]'
+
+# Failure screen: fpms-failure-screen names the first failed check; without
+# it, or when it fails, the menu failure screen is shown.
+systemctl() { echo "systemctl $*" >> "$T/calls"; }
+FPMS_FAILED_SPLASH=$T/failed-splash
+FPMS_FAILURE_SCREEN=$T/fpms-failure-screen
+: > "$FPMS_FAILED_SPLASH"
+printf '#!/bin/sh\nprintf "%%s|" "$@" >> %s/calls\necho >> %s/calls\nexit "${SCREEN_EXIT:-0}"\n' "$T" "$T" > "$FPMS_FAILURE_SCREEN"
+chmod +x "$FPMS_FAILURE_SCREEN"
+screen() { : > "$T/calls"; show_failure_screen >/dev/null; paste -sd';' "$T/calls"; }
+FAILED=(ufw)
+check "failure reason, one check" "$(failure_reason)" "ufw"
+FAILED=(ssh-host-keys ufw hostname)
+check "failure reason, three checks" "$(failure_reason)" "ssh-host-keys +2 more"
+check "first-boot screen" "$(screen)" \
+    "systemctl cat wlanpi-fpms-failed.service;systemctl stop wlanpi-fpms.service;First-boot check failed|ssh-host-keys +2 more|"
+export SCREEN_EXIT=1
+check "first-boot screen failed: menu failure screen" "$(screen)" \
+    "systemctl cat wlanpi-fpms-failed.service;systemctl stop wlanpi-fpms.service;First-boot check failed|ssh-host-keys +2 more|;systemctl start wlanpi-fpms-failed.service"
+unset SCREEN_EXIT
+rm -f "$FPMS_FAILURE_SCREEN"
+check "older wlanpi-fpms: menu failure screen" "$(screen)" \
+    "systemctl cat wlanpi-fpms-failed.service;systemctl stop wlanpi-fpms.service;systemctl start wlanpi-fpms-failed.service"
+rm -f "$FPMS_FAILED_SPLASH"
+check "no failure screen saved: menu left running" "$(screen)" ""
 
 # One run per install.
 check "unit runs only while armed" "$(grep -c '^ConditionPathExists=/var/lib/wlanpi-common/first-boot-check.pending$' "$UNIT")" 1
