@@ -1,3 +1,30 @@
+wlanpi-common (1.1.67) unstable; urgency=medium
+
+  * Behavior change: a Pro now turns on the fan, RTC and fuel gauge overlays
+    itself. Before, the image had to ship them on for every CM4, and on an
+    M4 or M4+ the fan overlay took GPIO 26, the right front-panel button.
+    Now wlanpi-model also finds a Pro by a forced read of the fuel gauge at
+    i2c 0x55, and on a Pro wlanpi-config-at-startup turns on any of the
+    three overlays that are off and reboots once. A Pro once detected as an
+    M4 is detected as a Pro again (#158, #125).
+  * When wlanpi-config-at-startup schedules a reboot for the end of startup,
+    the script creates /run/wlanpi-reboot-pending, so wlanpi-fpms 1.4.27 or
+    later shows a reboot pending screen instead of the menu (#159).
+  * Add wlanpi-first-boot-check.service, which checks the first boot of each
+    WLAN Pi OS image install once: release, machine-id, SSH host keys, root
+    resize, first-boot marker and log, message of the day, ufw, TLS certs,
+    hostname, model, expired password, failed units and system state. The
+    result goes to the journal and to
+    /var/lib/wlanpi-common/first-boot-check.json. Only an image build arms
+    the check; a package upgrade on a device installs and enables the unit,
+    but the unit does not run. curl and openssl join Depends (#160).
+  * A failed first-boot check stops fpms and shows "First-boot check failed"
+    and the first failed check on the front panel, using fpms-failure-screen
+    from wlanpi-fpms 1.4.28. An older wlanpi-fpms shows the menu failure
+    screen instead (#160, #161).
+
+ -- jsz <josh@joshschmelzle.com>  Mon, 07 Dec 2026 00:18:11 -0500
+
 wlanpi-common (1.1.66) unstable; urgency=medium
 
   * Behavior change: ARP is now filtered on every interface, not just
