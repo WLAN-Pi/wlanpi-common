@@ -11,6 +11,9 @@ contribution policy.
   narration. The `comment lint` CI job checks added lines with
   `comment_lint.py` from WLAN-Pi/developers; `comment-ok: <reason>` on a line
   allows a real exception.
+- Document architectural decisions that are consequential or difficult to
+  infer from the code. Explain why they were made, what constraints they
+  impose and when relevant, their trade-offs. Remove obsolete decisions.
 
 ## Branch and PR rules
 
