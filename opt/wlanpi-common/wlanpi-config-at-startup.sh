@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Applies platform specific settings to WLAN Pi R4, M4, Pro at startup time
+# Applies platform specific settings to WLAN Pi R4, R5, M4, Pro at startup time
 
 # Author: Jiri Brejcha, jirka@jiribrejcha.net, @jiribrejcha
 
@@ -122,31 +122,34 @@ configure_pcie_32bit_dma() {
     fi
 }
 
-# The Pi 4's onboard Wi-Fi (brcmfmac) has no monitor mode. Left on, it takes
-# wlan0 and the USB adapter the WLAN Pi apps default to becomes wlan1. The
-# bullseye images disabled it under [pi4]; later images shipped without that.
-# A commented-out line keeps the onboard radio on.
-disable_r4_onboard_wifi() {
+# The onboard Wi-Fi (brcmfmac) on the Pi 4 and Pi 5 has no monitor mode. Left
+# on, the onboard radio takes wlan0 and the USB adapter the WLAN Pi apps
+# default to becomes wlan1. The bullseye images disabled the radio under
+# [pi4]; later images shipped without that line. A commented-out line keeps the
+# onboard radio on. The firmware's overlay_map loads disable-wifi-pi5 for
+# disable-wifi on the Pi 5.
+disable_onboard_wifi() {
+    local filter=$1
     # Never create config.txt: later R4 edits would find no [cm4] and queue
     # a reboot on every boot.
     [ -f "$CONFIG_FILE" ] || return 0
     # ponytail: tracks only the latest filter line, so [tryboot] then [pi4]
     # reads as unconditional (and [pi4] then [tryboot] as absent). Track
     # filter types if a config ever relies on combined filters.
-    if awk '
+    if awk -v filter="$filter" '
         BEGIN { on = 1 }
-        /^[ \t]*\[/ { on = ($0 ~ /^[ \t]*\[(all|pi4)\][ \t]*$/); next }
+        /^[ \t]*\[/ { on = ($0 ~ "^[ \t]*\\[(all|" filter ")\\][ \t]*$"); next }
         on && /^[ \t]*(#[ \t]*)?dtoverlay=disable-wifi[ \t]*$/ { found = 1 }
         END { exit !found }
     ' "$CONFIG_FILE"; then
-        debugger "dtoverlay=disable-wifi is set or commented out for [pi4], no action needed"
+        debugger "dtoverlay=disable-wifi is set or commented out for [$filter], no action needed"
         return 0
     fi
-    log_reason "disabling the Pi 4's onboard Wi-Fi so the USB adapter is wlan0" || true
+    log_reason "disabling the onboard Wi-Fi under [$filter] so the USB adapter is wlan0" || true
     # Appended after the kernel package's marked block, which it deletes and
     # re-appends on upgrade; the trailing [all] keeps anything appended later
     # unfiltered.
-    printf '\n[pi4]\n# Onboard Wi-Fi has no monitor mode. Comment out to keep it on.\ndtoverlay=disable-wifi\n[all]\n' >> "$CONFIG_FILE"
+    printf '\n[%s]\n# Onboard Wi-Fi has no monitor mode. Comment out to keep it on.\ndtoverlay=disable-wifi\n[all]\n' "$filter" >> "$CONFIG_FILE"
     REQUIRES_REBOOT=1
 }
 
@@ -157,7 +160,7 @@ disable_r4_onboard_wifi() {
 # keeps it off.
 enable_r4_usb_otg() {
     [ -f "$CONFIG_FILE" ] || return 0
-    # ponytail: same single-filter tracking as disable_r4_onboard_wifi.
+    # ponytail: same single-filter tracking as disable_onboard_wifi.
     if awk '
         BEGIN { on = 1 }
         /^[ \t]*\[/ { on = ($0 ~ /^[ \t]*\[(all|pi4|board-type=0x11)\][ \t]*$/); next }
@@ -218,7 +221,7 @@ esac
 if [[ "$BOARD" =~ "Raspberry Pi 4" ]]; then
     echo "Applying WLAN Pi R4 settings"
 
-    disable_r4_onboard_wifi
+    disable_onboard_wifi pi4
 
     # Disable Bluetooth on USB adapters, use RPi4 Bluetooth built into the SoC instead, prevents hci0 and hci1 confusion
     if [ ! -f "/etc/modprobe.d/blacklist-btusb.conf" ]; then
@@ -253,6 +256,12 @@ if [[ "$BOARD" =~ "Raspberry Pi 4" ]]; then
 
     enable_r4_usb_otg
 
+fi
+
+if [[ "$BOARD" =~ "Raspberry Pi 5" ]]; then
+    echo "Applying WLAN Pi R5 settings"
+
+    disable_onboard_wifi pi5
 fi
 
 ########## M4 ##########
