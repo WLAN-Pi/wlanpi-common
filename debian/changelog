@@ -1,3 +1,14 @@
+wlanpi-common (1.1.68) unstable; urgency=medium
+
+  * Behavior change: on a WLAN Pi R5, wlanpi-config-at-startup disables
+    the onboard brcmfmac Wi-Fi by appending dtoverlay=disable-wifi under
+    [pi5] in /boot/firmware/config.txt and rebooting once, so the USB
+    adapter becomes wlan0. Before, the onboard radio stayed enabled and
+    took wlan0. Commenting out the disable-wifi line under [pi5] keeps
+    the onboard radio on, matching the R4 (#168).
+
+ -- Josh Schmelzle <josh@joshschmelzle.com>  Mon, 14 Dec 2026 09:50:55 -0500
+
 wlanpi-common (1.1.67) unstable; urgency=medium
 
   * Behavior change: a Pro now turns on the fan, RTC and fuel gauge overlays
