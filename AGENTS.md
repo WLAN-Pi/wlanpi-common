@@ -1,5 +1,7 @@
 # Guidance for coding agents
 
+Follow the org-wide agent guidance in [WLAN-Pi/developers](https://github.com/WLAN-Pi/developers/blob/main/agents/AGENTS.md).
+
 Read this first. [CONTRIBUTING.md](CONTRIBUTING.md) links to the organization-wide
 contribution policy.
 
