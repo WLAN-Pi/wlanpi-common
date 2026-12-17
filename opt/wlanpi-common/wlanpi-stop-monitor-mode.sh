@@ -3,6 +3,7 @@
 WIRELESS_TOOLS="0"
 
 stopInterfaces() {
+  local status=0
   unset iface_list
   if [ -d '/sys/class/net' ]; then
     # refactor this for globs, but make sure it works across shells
@@ -27,8 +28,11 @@ stopInterfaces() {
   for wlaniface in ${iface_list}
   do
     sh -c "airmon-ng stop ${wlaniface}"
-    sh -c "ifconfig ${wlaniface} up"
+    if [ -e "/sys/class/net/${wlaniface}" ]; then
+      sh -c "ifconfig ${wlaniface} up" || status=1
+    fi
   done
+  return "${status}"
 }
 
 stopInterfaces
